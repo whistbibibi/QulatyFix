@@ -1,0 +1,269 @@
+Mac 上搭建 GD32 烧录环境说明
+
+这份说明是给刚开始在 Mac 上烧录 GD32 单片机的人看的，尽量不讲太多复杂背景，只说明需要装什么、怎么确认板子连上了、怎么把程序烧进去。
+
+这里用的是 GD32F503R-START 开发板。这个板子自带一个 GD-Link，所以不需要额外买 J-Link 或 ST-Link。我们只要用一根 USB 数据线把开发板接到 Mac，就可以通过板载 GD-Link 来下载和调试程序。
+
+
+第一步，先准备 Mac 上的软件环境
+
+Mac 上主要需要两个工具。
+
+第一个是 OpenOCD。它负责和板子上的 GD-Link 通信，再通过 SWD 接口控制 GD32 芯片。
+
+第二个是 arm-none-eabi-gcc。它负责把 C 代码编译成 ARM Cortex-M 可以运行的程序。
+
+如果你的 Mac 已经安装了 Homebrew，可以直接在终端里执行：
+
+brew install open-ocd
+brew install arm-none-eabi-gcc
+
+装完以后，可以用下面几个命令确认工具是否装好了：
+
+openocd --version
+arm-none-eabi-gcc --version
+arm-none-eabi-gdb --version
+
+只要能看到版本号，就说明工具已经装上了。
+
+
+第二步，把开发板接到 Mac
+
+用 USB 数据线连接 GD32F503R-START 板子的 GD-Link USB 口。
+
+这里要注意，很多 USB 线只能充电，不能传数据。如果后面 OpenOCD 一直找不到设备，第一件事就是换一根确定能传数据的 USB 线。
+
+接好以后，开发板应该正常上电。一般板子上会有电源灯，GD-Link 部分也会被 Mac 识别成一个 CMSIS-DAP 调试器。
+
+
+第三步，准备 OpenOCD 配置文件
+
+OpenOCD 需要一个配置文件，告诉它：
+
+你用的调试器是什么
+走 SWD 还是 JTAG
+目标芯片是什么内核
+复位方式是什么
+
+我们这个工程里已经准备好了配置文件：
+
+/Users/lijing/workspace/GD32F503R/openocd/gd32f503r_gdlink.cfg
+
+这个文件的作用就是让 OpenOCD 通过板载 GD-Link 连接 GD32F503R。
+
+里面最关键的是几件事：
+
+调试器使用 cmsis-dap
+通信方式使用 swd
+芯片内核是 Cortex-M33
+GD32F503R 的 SWD ID 是 0x0be12477
+
+
+第四步，先确认能不能连上芯片
+
+在终端里进入工程目录：
+
+cd /Users/lijing/workspace/GD32F503R
+
+然后执行：
+
+openocd -f openocd/gd32f503r_gdlink.cfg
+
+如果一切正常，你会看到类似这样的日志：
+
+Using CMSIS-DAPv2 interface with VID:PID=0x28e9:0x0497
+CMSIS-DAP: Interface Initialised (SWD)
+SWD DPIDR 0x0be12477
+Cortex-M33 r1p0 processor detected
+target has 8 breakpoints, 4 watchpoints
+Listening on port 3333 for gdb connections
+
+看到这些内容，基本就可以放心了。
+
+这说明几件事都通了：
+
+Mac 能识别 GD-Link
+OpenOCD 能打开 GD-Link
+GD-Link 能通过 SWD 连到 GD32F503R
+芯片内核能被识别
+后面可以继续做烧录和调试
+
+这一步非常重要。如果这一步不通，先不要急着编译程序，因为程序编译得再对也烧不进去。
+
+确认完成后，可以按 Ctrl+C 退出 OpenOCD。
+
+
+第五步，编译一个最简单的程序
+
+工程里有一个最简单的 LED 流水灯例程：
+
+/Users/lijing/workspace/GD32F503R/baremetal_led
+
+进入这个目录：
+
+cd /Users/lijing/workspace/GD32F503R/baremetal_led
+
+然后编译：
+
+make
+
+正常情况下会生成这些文件：
+
+build/gd32f503r_led.elf
+build/gd32f503r_led.hex
+build/gd32f503r_led.bin
+
+简单理解一下：
+
+elf 文件主要给调试器用，里面有程序和调试信息
+hex 文件是常见的烧录格式
+bin 文件是最直接的裸二进制程序
+
+我们当前的烧录脚本用的是 bin 文件。
+
+
+第六步，把程序烧进 GD32F503R
+
+在 baremetal_led 目录下执行：
+
+make flash
+
+这个命令会自动做几件事：
+
+先确认程序已经编译好
+启动 OpenOCD
+连接板载 GD-Link
+让芯片停下来
+擦除芯片 Flash 的起始页
+把 bin 程序写到 0x08000000
+写完后再校验
+最后复位并运行程序
+
+如果成功，开发板上的 LED 就会开始流水闪烁。
+
+
+为什么这里不用 OpenOCD 自带的 program 命令
+
+正常情况下，很多 STM32 芯片可以直接用：
+
+program xxx.elf verify reset exit
+
+但是 GD32F503R 这里不行。
+
+原因是 OpenOCD 0.12.0 自带的 STM32 Flash 驱动不能识别 GD32F503R。它能识别芯片内核，但到擦写 Flash 的时候会报错：
+
+Cannot identify target as a stm32x
+auto_probe failed
+
+所以我们这里用了一个自己的烧录脚本：
+
+/Users/lijing/workspace/GD32F503R/openocd/gd32f503r_flash.tcl
+
+这个脚本不依赖 OpenOCD 的 STM32 Flash 驱动，而是直接操作 GD32F503R 芯片内部的 FMC Flash 控制器寄存器。
+
+你不需要理解里面所有细节，只要记住：
+
+不要手动用 openocd 的 program 命令烧这个芯片
+直接在例程目录里执行 make flash
+
+
+第七步，常见问题怎么处理
+
+如果提示找不到 CMSIS-DAP 设备：
+
+unable to find a matching CMSIS-DAP device
+
+一般是下面几个原因：
+
+开发板没有插好
+USB 线只能充电不能传数据
+另一个 OpenOCD 还开着，占用了 GD-Link
+VS Code 或其他调试软件正在占用 GD-Link
+板子没有正常供电
+
+可以先拔掉开发板，关掉所有 OpenOCD 终端，然后重新插上。
+
+如果想看看是不是有 OpenOCD 还在运行，可以执行：
+
+ps aux | grep openocd
+
+
+如果提示 Cannot identify target as a stm32x：
+
+这说明你用了 OpenOCD 自带的 STM32 Flash 驱动。
+
+这个错误不是板子坏了，也不是芯片没连上，而是 OpenOCD 的 Flash 驱动不认识 GD32F503R。
+
+解决方法很简单：
+
+不要用 program xxx.elf
+回到工程目录，用 make flash
+
+
+如果烧录中途失败，板子不运行了：
+
+这种情况也不用慌。
+
+因为烧录时可能已经擦掉了 Flash 开头的程序，但还没有写入新程序。这个时候板子当然跑不起来。
+
+只要修好错误，再执行一次：
+
+make flash
+
+成功写进去以后，板子就会重新运行。
+
+
+如果 OpenOCD 能连上，但 LED 没反应：
+
+先确认你烧的是 LED 例程：
+
+cd /Users/lijing/workspace/GD32F503R/baremetal_led
+make flash
+
+然后确认烧录日志里有 verify OK 或类似校验成功的信息。
+
+如果烧录成功但灯不亮，可能是程序里 GPIO 引脚和你手上的板子版本不一致。当前这个 LED 例程使用的是：
+
+PC7
+PC8
+PC9
+
+这三个引脚对应 GD32F503R-START 板载的三个 LED。
+
+
+第八步，最短操作流程
+
+如果前面的环境都已经装好了，平时烧录只需要这样：
+
+cd /Users/lijing/workspace/GD32F503R/baremetal_led
+make
+make flash
+
+更懒一点的话，直接：
+
+cd /Users/lijing/workspace/GD32F503R/baremetal_led
+make flash
+
+因为 make flash 会自动先编译，再烧录。
+
+
+最后总结一下
+
+在 Mac 上给 GD32F503R 烧录，大概就是这条线：
+
+Mac
+连接 USB
+板载 GD-Link
+通过 SWD
+连接 GD32F503R
+OpenOCD 负责通信和控制
+arm-none-eabi-gcc 负责编译程序
+make flash 负责一键编译加烧录
+
+第一次搭环境时，最重要的是先确认 OpenOCD 能看到：
+
+CMSIS-DAPv2
+SWD DPIDR 0x0be12477
+Cortex-M33 processor detected
+
+只要这几行出来了，说明最麻烦的硬件连接部分已经通了。后面基本就是编译程序、执行 make flash、看板子运行。

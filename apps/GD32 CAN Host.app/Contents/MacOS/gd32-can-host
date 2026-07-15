@@ -1,0 +1,24 @@
+#!/bin/zsh
+
+set -euo pipefail
+
+APP_DIR="$(cd "$(dirname "$0")" && pwd)"
+PROJECT_ROOT="$(cd "$APP_DIR/../../../.." && pwd)"
+PYTHON_BIN="/Users/lijing/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python3"
+SCRIPT_PATH="$PROJECT_ROOT/tools/can_host_gui.py"
+
+show_error() {
+  /usr/bin/osascript -e "display alert \"GD32 CAN Host 启动失败\" message \"$1\" as critical"
+}
+
+if [[ ! -x "$PYTHON_BIN" ]]; then
+  show_error "找不到运行时 Python: $PYTHON_BIN"
+  exit 1
+fi
+
+if [[ ! -f "$SCRIPT_PATH" ]]; then
+  show_error "找不到应用脚本: $SCRIPT_PATH"
+  exit 1
+fi
+
+exec "$PYTHON_BIN" "$SCRIPT_PATH"

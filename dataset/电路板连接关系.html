@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电路板与外设连接关系</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10.4.0/dist/mermaid.min.js"></script>
+    <script>
+        mermaid.initialize({
+            startOnLoad: true,
+            theme: 'default'
+        });
+    </script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            margin: 20px;
+            color: #333;
+            background-color: #f5f5f5;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        h1 {
+            color: #1E88E5;
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #1E88E5;
+        }
+        
+        h2 {
+            color: #1E88E5;
+            margin-top: 30px;
+            margin-bottom: 20px;
+        }
+        
+        .intro {
+            background-color: #e3f2fd;
+            padding: 20px;
+            border-radius: 5px;
+            margin-bottom: 30px;
+        }
+        
+        .circuit-diagram {
+            margin: 40px 0;
+            text-align: center;
+        }
+        
+        #diagram {
+            width: 100%;
+            height: 600px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            background-color: #f9f9f9;
+        }
+        
+        .controls {
+            margin: 20px 0;
+            text-align: center;
+        }
+        
+        button {
+            background-color: #1E88E5;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            margin: 0 10px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        button:hover {
+            background-color: #1976D2;
+        }
+        
+        .connection-info {
+            margin-top: 30px;
+        }
+        
+        .info-item {
+            background-color: #f9f9f9;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            border-left: 4px solid #1E88E5;
+        }
+        
+        .info-item h3 {
+            color: #1E88E5;
+            margin-top: 0;
+        }
+        
+        .highlight {
+            font-weight: bold;
+            color: #1E88E5;
+        }
+        
+        /* 电路板布局样式 */
+        .circuit-layout {
+            position: relative;
+            width: 800px;
+            height: 600px;
+            margin: 0 auto;
+            background-color: #f9f9f9;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+        
+        .module {
+            position: absolute;
+            border: 2px solid #333;
+            border-radius: 5px;
+            padding: 10px;
+            text-align: center;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        
+        .power-input {
+            top: 50px;
+            left: 50px;
+            width: 100px;
+            height: 50px;
+            background-color: #ffebee;
+            border-color: #c62828;
+        }
+        
+        .buck-module {
+            top: 100px;
+            left: 200px;
+            width: 120px;
+            height: 80px;
+            background-color: #e3f2fd;
+            border-color: #1976D2;
+        }
+        
+        .main-control {
+            top: 100px;
+            left: 350px;
+            width: 150px;
+            height: 120px;
+            background-color: #e8f5e8;
+            border-color: #2e7d32;
+        }
+        
+        .adc-module {
+            top: 100px;
+            left: 550px;
+            width: 120px;
+            height: 80px;
+            background-color: #fff3e0;
+            border-color: #ef6c00;
+        }
+        
+        .can-module {
+            top: 300px;
+            left: 200px;
+            width: 120px;
+            height: 80px;
+            background-color: #ffebee;
+            border-color: #c62828;
+        }
+        
+        .headlight {
+            top: 400px;
+            left: 350px;
+            width: 120px;
+            height: 60px;
+            background-color: #e8f5e8;
+            border-color: #2e7d32;
+        }
+        
+        .horn-lights {
+            top: 300px;
+            left: 550px;
+            width: 150px;
+            height: 80px;
+            background-color: #fff3e0;
+            border-color: #ef6c00;
+        }
+        
+        .external-device {
+            top: 300px;
+            left: 50px;
+            width: 120px;
+            height: 80px;
+            background-color: #e3f2fd;
+            border-color: #1976D2;
+        }
+        
+        .wiring-harness {
+            top: 100px;
+            left: 700px;
+            width: 100px;
+            height: 80px;
+            background-color: #f3e5f5;
+            border-color: #7b1fa2;
+        }
+        
+        .connection {
+            position: absolute;
+            background-color: transparent;
+            pointer-events: none;
+        }
+        
+        .connection-line {
+            position: absolute;
+            background-color: #333;
+            transform-origin: 0 0;
+        }
+        
+        .connection-label {
+            position: absolute;
+            font-size: 12px;
+            background-color: rgba(255, 255, 255, 0.8);
+            padding: 2px 5px;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>电路板与外设连接关系</h1>
+        
+        <div class="intro">
+            <h2>电路板介绍</h2>
+            <p>本电路板主要适配图片中除中控外的所有设备，使用现成的主控，通过以下功能模块实现外设的连接和控制：</p>
+            <ul>
+                <li><span class="highlight">电源树</span>：48V输入 → 12V → 9V → 5V → 3.3V，为各模块供电</li>
+                <li><span class="highlight">ADC采样模块</span>：连接1T3转刹把线束，采集转把和刹把信号</li>
+                <li><span class="highlight">CAN通信模块</span>：连接头盔锁，实现CAN总线通信</li>
+                <li><span class="highlight">控制输出</span>：控制前灯开关，连接喇叭和电量灯</li>
+                <li><span class="highlight">主控供电</span>：12V直接供电</li>
+            </ul>
+        </div>
+        
+        <div class="circuit-diagram">
+            <h2>连接关系 diagram</h2>
+            <div class="mermaid">
+flowchart LR
+    subgraph 左侧设备
+        light[前灯（部分车型）]
+        battery[电量灯]
+        horn[喇叭]
+    end
+
+    mcu[中控]
+
+    wire[1T3转刹把线]
+
+    subgraph 右侧设备
+        throttle[转把]
+        leftBrake[左刹把]
+        rightBrake[右刹把]
+    end
+
+    helmet[头盔锁]
+    more[can]
+
+    light --- mcu
+    battery --- mcu
+    horn --- mcu
+    mcu --- wire
+    wire --- throttle
+    wire --- leftBrake
+    wire --- rightBrake
+    mcu --- more
+    more --- helmet
+            </div>
+        </div>
+        
+        <div class="circuit-diagram">
+            <h2>主控板与底板连接关系</h2>
+            <p>主控板与底板，通过排针排母连接</p>
+            <div class="mermaid">
+flowchart TB
+    subgraph 电源输入
+        GND[GND]
+        V48[48V]
+    end
+
+    subgraph can设备
+        helmet[头盔锁<br>仪表盘<br>......]
+    end
+
+    subgraph 底板
+        buck[降压]
+        can[CAN]
+        subgraph 主板
+            mcu[主控]
+        end
+        adc[ADC]
+    end
+
+    wire[1T3线束]
+
+    subgraph 接口设备
+        speaker[喇叭<br>电量指示灯<br>......]
+    end
+
+    light[前灯]
+
+    GND --> buck
+    V48 --> buck
+    buck -->|5V| can
+    buck -->|12V| mcu
+    buck -->|3.3V| adc
+    helmet <-->|CAN H| can
+    helmet <-->|CAN L| can
+    can -->|通信| mcu
+    adc -->|数据读取| mcu
+    adc --> wire
+    mcu --> speaker
+    mcu -->|开关| light
+            </div>
+        </div>
+        
+        <div class="connection-info">
+            <h2>详细连接说明</h2>
+            
+            <div class="info-item">
+                <h3>1. 电源系统</h3>
+                <p><strong>输入</strong>：48V电池电压</p>
+                <p><strong>转换路径</strong>：48V → 12V → 9V → 5V → 3.3V</p>
+                <p><strong>分配</strong>：
+                    <ul>
+                        <li>12V：主控芯片</li>
+                        <li>9V：前灯</li>
+                        <li>5V：喇叭、CAN收发器</li>
+                        <li>3.3V：ADC模块</li>
+                    </ul>
+                </p>
+            </div>
+            
+            <div class="info-item">
+                <h3>2. ADC采样模块</h3>
+                <p><strong>连接设备</strong>：1T3转刹把线束</p>
+                <p><strong>信号类型</strong>：模拟信号（0-5V）</p>
+                <p><strong>采集内容</strong>：转把位置信号、左刹把信号、右刹把信号</p>
+                <p><strong>接口</strong>：4路ADC通道，分别对应转把和两个刹把</p>
+            </div>
+            
+            <div class="info-item">
+                <h3>3. CAN通信模块</h3>
+                <p><strong>协议</strong>：CAN 2.0B</p>
+                <p><strong>速率</strong>：250Kbps</p>
+                <p><strong>功能</strong>：控制头盔锁的开关状态，读取锁的状态信息</p>
+            </div>
+            
+            <div class="info-item">
+                <h3>4. 控制输出</h3>
+                <p><strong>前灯控制</strong>：通过GPIO控制前灯开关，电源由9V降压电路提供</p>
+                <p><strong>喇叭控制</strong>：通过GPIO控制喇叭发声</p>
+                <p><strong>电量灯控制</strong>：通过GPIO控制电量指示灯的显示</p>
+            </div>
+        </div>
+    </div>
+    
+
+</body>
+</html>

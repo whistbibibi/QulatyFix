@@ -1,0 +1,14 @@
+.DS_Store
+**/.DS_Store
+
+# Build outputs
+build/
+**/build/
+
+# Editor and local runtime files
+.vscode/
+*.log
+
+# Python cache
+__pycache__/
+*.py[cod]
